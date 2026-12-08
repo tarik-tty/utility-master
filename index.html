@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Utility Master — Cloud9 Event Mini Game</title>
+<style>
+  :root{
+    --bg:#0b1020; --bg2:#121a33; --card:#171f3d; --card2:#1f2a4d;
+    --ink:#eef2ff; --muted:#9aa7d0; --line:#2b3766;
+    --c9:#00adef; --power:#ffd23f; --water:#35b6ff; --data:#c77dff;
+    --green:#2fd47c; --red:#ff5c7a; --gold:#f2b705;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+  body{min-height:100vh;display:flex;flex-direction:column;}
+  button{font-family:inherit;cursor:pointer;border:none;border-radius:14px;
+    font-weight:700;color:var(--ink);background:var(--card2);}
+  button:active{transform:scale(.97);}
+  .wrap{width:100%;max-width:920px;margin:0 auto;padding:0 14px 24px;}
+  header{position:sticky;top:0;z-index:20;background:rgba(11,16,32,.94);
+    border-bottom:1px solid var(--line);backdrop-filter:blur(6px);}
+  .hbar{max-width:920px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:10px 14px;}
+  .logo{font-size:19px;font-weight:900;letter-spacing:.3px;white-space:nowrap;}
+  .logo b{color:var(--c9);}
+  .hstats{display:flex;gap:8px;margin-left:auto;align-items:center;}
+  .pill{background:var(--card);border:1px solid var(--line);border-radius:999px;
+    padding:6px 11px;font-size:13px;font-weight:700;white-space:nowrap;}
+  .pill b{color:var(--gold);}
+  .screen{display:none;padding-top:18px;}
+  .screen.active{display:block;}
+  h1{font-size:30px;margin:6px 0 4px;line-height:1.12;}
+  h2{font-size:21px;margin:14px 0 8px;}
+  .sub{color:var(--muted);font-size:15px;line-height:1.5;margin:0 0 14px;}
+  .hero{background:linear-gradient(135deg,#0d2b45,#123a6e 55%,#1b2a5e);
+    border:1px solid var(--line);border-radius:20px;padding:22px 20px;margin-bottom:14px;}
+  .hero .tag{display:inline-block;background:rgba(0,173,239,.16);color:var(--c9);
+    font-size:12px;font-weight:800;letter-spacing:1px;padding:5px 10px;border-radius:999px;
+    margin-bottom:10px;text-transform:uppercase;}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;}
+  .btn-big{background:var(--c9);color:#04222f;font-size:17px;padding:14px 22px;}
+  .btn-purple{background:#5b2d8e;font-size:16px;padding:13px 20px;}
+  .btn-ghost{background:var(--card);border:1px solid var(--line);font-size:15px;padding:12px 18px;}
+  .btn-wide{width:100%;padding:15px;font-size:17px;}
+  .btnrow.center{justify-content:center;}
+  /* level grid */
+  .lvlgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;}
+  @media(max-width:520px){.lvlgrid{grid-template-columns:repeat(2,1fr);}}
+  .lvl{background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:14px 6px;text-align:center;font-weight:800;font-size:17px;}
+  .lvl small{display:block;font-size:12px;color:var(--gold);margin-top:4px;font-weight:700;}
+  .lvl.locked{opacity:.38;}
+  .lvl .lvltag{display:block;font-size:11px;color:var(--muted);font-weight:600;margin-top:2px;}
+  /* game HUD */
+  .hud{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0;}
+  .hud .pill{font-size:14px;padding:8px 12px;}
+  .hud .pill.warn{border-color:var(--red);color:var(--red);}
+  .board{width:100%;max-width:560px;margin:0 auto;display:block;
+    background:var(--bg2);border:1px solid var(--line);border-radius:18px;
+    touch-action:manipulation;}
+  .palette{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0 6px;}
+  .pal{background:var(--card);border:2px solid var(--line);border-radius:14px;
+    padding:10px 12px;font-size:15px;text-align:center;min-width:86px;}
+  .pal.sel{border-color:var(--c9);background:#0e2f47;box-shadow:0 0 0 2px var(--c9);}
+  .pal .pic{font-size:26px;line-height:1.1;display:block;}
+  .pal small{display:block;color:var(--muted);font-size:12px;margin-top:3px;}
+  .pal .pcost{color:var(--gold);font-size:12px;font-weight:800;}
+  .legend{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;
+    color:var(--muted);font-size:13px;margin:8px 0 2px;}
+  .legend b{font-size:15px;}
+  /* lists */
+  .list{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;}
+  .row{display:flex;justify-content:space-between;gap:10px;padding:13px 16px;
+    border-top:1px solid var(--line);font-size:15px;align-items:center;}
+  .row:first-child{border-top:none;}
+  .row .rname{font-weight:700;}
+  .row .rsub{color:var(--muted);font-size:13px;}
+  .badge{background:var(--c9);color:#04222f;border-radius:999px;padding:3px 9px;font-size:12px;font-weight:800;}
+  .badge.gold{background:var(--gold);color:#3a2a00;}
+  .badge.green{background:#1d7a52;color:#fff;}
+  .badge.dim{background:#2c2850;color:var(--muted);}
+  /* result — fixed modal so the win panel is visible immediately */
+  .result{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:min(480px,92vw);z-index:40;background:var(--card);border:1px solid var(--line);
+    border-radius:18px;padding:22px 18px;text-align:center;
+    box-shadow:0 0 0 9999px rgba(4,6,16,.72), 0 18px 60px rgba(0,0,0,.6);}
+  .result .big{font-size:26px;font-weight:900;margin:4px 0;}
+  .result .pts{font-size:20px;font-weight:800;color:var(--gold);}
+  .hidden{display:none !important;}
+  .note{font-size:13px;color:var(--muted);line-height:1.5;}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);
+    background:#1d7a52;color:#fff;font-weight:800;font-size:15px;padding:13px 20px;
+    border-radius:14px;opacity:0;pointer-events:none;transition:all .25s;z-index:50;
+    max-width:90vw;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.5);}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  .toast.err{background:#8e2438;}
+  footer{margin-top:auto;padding:18px 14px 26px;text-align:center;color:var(--muted);
+    font-size:12.5px;line-height:1.6;}
+  @media(max-width:560px){
+    .logo{font-size:15px;}
+    .hbar{gap:6px;padding:8px 10px;}
+    .pill{padding:5px 8px;font-size:12px;}
+    h1{font-size:24px;}
+    .pal{min-width:76px;padding:8px 9px;font-size:14px;}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="hbar">
+    <div class="logo">UTILITY <b>MASTER</b> ⚡</div>
+    <div class="hstats">
+      <div class="pill">⭐ <b id="hScore">0</b></div>
+      <div class="pill">🔥 <span id="hStreak">0</span></div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- ============ MENU ============ -->
+  <section id="screen-menu" class="screen active">
+    <div class="hero">
+      <div class="tag">Cloud9 × JetBrains · Sky's The Limit · Event Mini Game</div>
+      <h1>The arena opens in minutes. Wire it up.</h1>
+      <p class="sub">You're the utilities engineer for a Cloud9 event. Lay power, water and data lines across the grid so every stage, booth and screen lights up before the doors open — without crossing lines or blowing the tile budget.</p>
+      <div class="btnrow">
+        <button class="btn-big" id="btnPlay" type="button">▶ Play</button>
+        <button class="btn-purple" id="btnDaily" type="button">📅 Daily Puzzle</button>
+        <button class="btn-ghost" id="btnLevels" type="button">Levels</button>
+      </div>
+    </div>
+    <div class="btnrow">
+      <button class="btn-ghost" id="btnBoard" type="button">🏆 Leaderboard</button>
+      <button class="btn-ghost" id="btnAch" type="button">🎖 Achievements <span id="achCount"></span></button>
+      <button class="btn-ghost" id="btnHow" type="button">❓ How to play</button>
+    </div>
+    <h2>🏆 Booth record</h2>
+    <div class="list" id="boardMini"></div>
+    <p class="note" style="margin-top:16px">How to play: pick a pipe from the palette, tap a grid cell to lay it. Tap a placed pipe to rotate it, right-click (or Eraser) to remove it. A building lights up when a pipeline connects it to the matching source — power ⚡, water 💧 or data 📡. Lines of different utilities can't share a pipe. Finish every building to clear the level: 3 stars if you use no more tiles than par, 2 stars within par + 2. New puzzle every day, same for everyone.</p>
+  </section>
+
+  <!-- ============ LEVELS ============ -->
+  <section id="screen-levels" class="screen">
+    <h1>Levels</h1>
+    <p class="sub">Connect every building to its source. 3 stars for finishing within par tiles, 2 stars within par + 2. Win a level to unlock the next.</p>
+    <div class="lvlgrid" id="lvlGrid"></div>
+    <div class="btnrow"><button class="btn-ghost" id="btnLevelsBack" type="button">← Back</button></div>
+  </section>
+
+  <!-- ============ GAME ============ -->
+  <section id="screen-game" class="screen">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+      <h2 id="levelTitle" style="margin:0">Level 1 · First Light</h2>
+      <button class="btn-ghost" id="btnQuit" type="button" style="padding:8px 13px;">✕ Quit</button>
+    </div>
+    <div class="hud">
+      <div class="pill">🧩 Tiles <b id="hudTiles">0 / 7</b></div>
+      <div class="pill">🎯 Par <b id="hudPar">3</b></div>
+      <div class="pill">⏱ <b id="hudTime">0:00</b></div>
+      <div class="pill">💡 Lit <b id="hudLit">0 / 1</b></div>
+    </div>
+    <canvas id="board" class="board" width="560" height="560"></canvas>
+    <div class="palette" id="palette"></div>
+    <div class="legend">
+      <span><b style="color:var(--power)">⚡ Power</b></span>
+      <span><b style="color:var(--water)">💧 Water</b></span>
+      <span><b style="color:var(--data)">📡 Data</b></span>
+      <span>Tap pipe = rotate · Right-click = remove · R = rotate</span>
+    </div>
+    <div class="btnrow center">
+      <button class="btn-ghost" id="btnRotate" type="button">↻ Rotate (R)</button>
+      <button class="btn-ghost" id="btnHint" type="button">💡 Hint</button>
+      <button class="btn-ghost" id="btnClear" type="button">🗑 Clear all</button>
+    </div>
+    <div class="result hidden" id="levelResult"></div>
+  </section>
+
+  <!-- ============ LEADERBOARD ============ -->
+  <section id="screen-leaderboard" class="screen">
+    <h1>🏆 Leaderboard</h1>
+    <p class="sub">Your best scores, saved on this device. Booth record = best total across all levels.</p>
+    <h2>Level bests</h2>
+    <div class="list" id="boardAll"></div>
+    <h2>Daily puzzle bests</h2>
+    <div class="list" id="boardDaily"></div>
+    <div class="btnrow"><button class="btn-ghost" id="btnBoardBack" type="button">← Back</button></div>
+  </section>
+
+  <!-- ============ ACHIEVEMENTS ============ -->
+  <section id="screen-achievements" class="screen">
+    <h1>🎖 Achievements</h1>
+    <p class="sub">Unlocked on this device.</p>
+    <div class="list" id="achList"></div>
+    <div class="btnrow"><button class="btn-ghost" id="btnAchBack" type="button">← Back</button></div>
+  </section>
+
+  <!-- ============ HOW TO ============ -->
+  <section id="screen-how" class="screen">
+    <h1>❓ How to play</h1>
+    <p class="sub">The arena needs power, water and data before the event starts.</p>
+    <div class="list">
+      <div class="row"><div><div class="rname">1 · Pick a pipe</div><div class="rsub">Straight, corner or T-junction. Tap the palette tile again (or press R) to rotate it.</div></div></div>
+      <div class="row"><div><div class="rname">2 · Lay it on the grid</div><div class="rsub">Tap an empty cell. Each tile costs 1 from your budget — you can't place more than the budget allows.</div></div></div>
+      <div class="row"><div><div class="rname">3 · Connect sources to buildings</div><div class="rsub">A pipeline carries a utility only when it touches that source. A building lights up when a line of its utility reaches it.</div></div></div>
+      <div class="row"><div><div class="rname">4 · Don't cross utilities</div><div class="rsub">One pipe can only carry one utility. If a line touches two different sources it shorts out (red) and powers nothing.</div></div></div>
+      <div class="row"><div><div class="rname">5 · Fix mistakes</div><div class="rsub">Tap a placed pipe to rotate it. Right-click it (or use the Eraser) to remove it and get the tile back.</div></div></div>
+      <div class="row"><div><div class="rname">⭐ Stars</div><div class="rsub">3 stars: finish within par tiles. 2 stars: within par + 2. 1 star: finish at all. Faster finishes score more points.</div></div></div>
+      <div class="row"><div><div class="rname">📅 Daily puzzle</div><div class="rsub">A fresh puzzle every day, the same for everyone. Solve 3 days in a row for a streak.</div></div></div>
+    </div>
+    <div class="btnrow"><button class="btn-ghost" id="btnHowBack" type="button">← Back</button></div>
+  </section>
+
+</div>
+
+<footer>
+  Utility Master — a Category 3 Event Mini Game for the Cloud9 × JetBrains "Sky's The Limit" Hackathon 2026.<br>
+  Built with IntelliJ IDEA (JetBrains). All artwork is drawn in code — original names and art, no Riot or Cloud9 assets.<br>
+  Scores and puzzles are computed by this game. Not affiliated with Cloud9, JetBrains or Riot Games.
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* =====================================================================
+   UTILITY MASTER — a tactical utility-placement puzzle
+   Category 3 (Event Mini Game), Cloud9 x JetBrains "Sky's The Limit"
+   Hackathon 2026. Single self-contained file. No build step.
+   No external assets — all art drawn in code (canvas + CSS).
+   Built with IntelliJ IDEA (JetBrains).
+   ===================================================================== */
+
+/* ---------- config ---------- */
+const DIRS = [[-1,0],[0,1],[1,0],[0,-1]]; // N E S W
+const UTIL = {
+  P:{ name:"Power", color:"#ffd23f", icon:"⚡" },
+  W:{ name:"Water", color:"#35b6ff", icon:"💧" },
+  D:{ name:"Data",  color:"#c77dff", icon:"📡" },
+};
+const NEED = { p:["P"], w:["W"], d:["D"], A:["P","W"], B:["P","D"], C:["W","D"] };
+const BUILDING_NAMES = { p:"Stage", w:"Food Court", d:"Stream Booth", A:"VIP Lounge", B:"Main Stage", C:"Media Hub" };
+/* tile openings per type per rotation (dirs 0=N 1=E 2=S 3=W) */
+const OPENINGS = {
+  S: [[1,3],[0,2]],
+  C: [[0,1],[1,2],[2,3],[3,0]],
+  T: [[0,1,2],[1,2,3],[2,3,0],[3,0,1]],
+};
+const TILE_DEFS = [
+  { type:"S", name:"Straight", glyph:"━", desc:"Straight line" },
+  { type:"C", name:"Corner",   glyph:"┏", desc:"90° turn" },
+  { type:"T", name:"T-Junction", glyph:"┳", desc:"Splits one line into two" },
+];
+
+/* ---------- levels ----------
+   '.' empty · '#' rock · 'P'/'W'/'D' sources
+   'p'/'w'/'d' buildings · 'A' power+water · 'B' power+data · 'C' water+data
+   par/budget verified by the Python solver (solver.py) — every level is
+   solvable, max pipe degree 3 (no cross tile needed). */
+const LEVELS = [
+  { name:"First Light",   par:3,  budget:7,  rows:["P...p",".....",".....",".....","....."] },
+  { name:"Two Booths",    par:5,  budget:9,  rows:["...p.",".....","P....",".....","...p."] },
+  { name:"Water Works",   par:6,  budget:10, rows:["P...p.","......","......","......","......",".w...W"] },
+  { name:"Cross Traffic", par:8,  budget:12, rows:["..P...","....#.","..#..p","w..#..","......","...W.."] },
+  { name:"Triple Threat", par:8,  budget:12, rows:["P....W","......","..p.w.","......","...d..","D....."] },
+  { name:"The Wall",      par:11, budget:15, rows:["...P...","....#.p","....#..","D.....d","....#..","....#.w","...W..."] },
+  { name:"Double Booked", par:11, budget:15, rows:["...p..w",".......",".......","P.....W",".......",".......","...p..w"] },
+  { name:"Full House",    par:18, budget:22, rows:["P.....D",".......",".......",".w.p.d.",".......","....A..","......W"] },
+  { name:"Main Stage",    par:23, budget:27, rows:["....P...","......#.","..p...d.","......w.","...##...",".A...p..","........","W......D"] },
+  { name:"Grand Final",   par:21, budget:25, rows:["P...p...","........","........","w......d","....B...",".w......",".....p..","W......D"] },
+];
+const DAILY_FALLBACK = { name:"Daily Puzzle", par:8, budget:12,
+  rows:["P....W","......","..p.w.","......","......","......"] };
+
+const ACHIEVEMENTS = [
+  { id:"first-light", name:"First Light",    desc:"Power your first building (finish Level 1).", cond:s=>s.levelsDone>=1 },
+  { id:"triple-star", name:"Triple Star",    desc:"Earn 3 stars on any level.", cond:s=>Object.values(s.stars).some(v=>v>=3) },
+  { id:"perfectionist", name:"Perfectionist", desc:"Earn 3 stars on 5 levels.", cond:s=>Object.values(s.stars).filter(v=>v>=3).length>=5 },
+  { id:"no-waste",    name:"No Waste",       desc:"Solve a level without removing any tile.", cond:s=>s.noWaste>=1 },
+  { id:"speedster",   name:"Speed Runner",   desc:"Solve a level in under 60 seconds.", cond:s=>s.fastSolve>=1 },
+  { id:"all-powered", name:"All Powered",    desc:"Complete all 10 levels.", cond:s=>s.levelsDone>=10 },
+  { id:"master",      name:"Master Engineer", desc:"Earn 3 stars on all 10 levels.", cond:s=>Object.values(s.stars).filter(v=>v>=3).length>=10 },
+  { id:"daily",       name:"Daily Grind",    desc:"Finish a daily puzzle.", cond:s=>s.dailyDone>=1 },
+  { id:"streak3",     name:"On a Roll",      desc:"Solve the daily puzzle 3 days in a row.", cond:s=>s.dailyStreak>=3 },
+];
+
+/* ---------- utils ---------- */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function todayStr(d){d=d||new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function fmtTime(sec){ const m=Math.floor(sec/60), s=sec%60; return m+":"+String(s).padStart(2,"0"); }
+
+/* ---------- save ---------- */
+const SAVE_KEY = "um-save-v1";
+let S = loadSave();
+function loadSave(){
+  try{ const d = JSON.parse(localStorage.getItem(SAVE_KEY)||"null");
+    if(d) return Object.assign(defaultSave(), d);
+  }catch(e){}
+  return defaultSave();
+}
+function defaultSave(){
+  return { score:0, stars:{}, unlocked:1, levelsDone:0, noWaste:0, fastSolve:0,
+    dailyDone:0, dailyStreak:0, lastDaily:"", ach:{},
+    levelBest:{}, dailyBest:{}, playerName:"" };
+}
+function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
+
+/* ---------- level parsing ---------- */
+function parseLevel(rows){
+  const H = rows.length, W = rows[0].length;
+  const cells = [];
+  for(let r=0;r<H;r++){
+    cells.push([]);
+    for(let c=0;c<W;c++){
+      const ch = rows[r][c];
+      if(ch==="#") cells[r].push({kind:"rock"});
+      else if(ch==="P"||ch==="W"||ch==="D") cells[r].push({kind:"source", util:ch});
+      else if(NEED[ch]) cells[r].push({kind:"building", needs:NEED[ch], key:ch, name:BUILDING_NAMES[ch]||"Building"});
+      else cells[r].push({kind:"empty"});
+    }
+  }
+  return { H, W, cells };
+}
+function buildingsOf(grid){
+  const out = [];
+  for(let r=0;r<grid.H;r++) for(let c=0;c<grid.W;c++)
+    if(grid.cells[r][c].kind==="building") out.push({r, c, ...grid.cells[r][c]});
+  return out;
+}
+function sourcesOf(grid){
+  const out = { P:[], W:[], D:[] };
+  for(let r=0;r<grid.H;r++) for(let c=0;c<grid.W;c++){
+    const cell = grid.cells[r][c];
+    if(cell.kind==="source") out[cell.util].push([r,c]);
+  }
+  return out;
+}
+
+/* ---------- solver (JS port of solver.py) ----------
+   Dijkstra per utility: cost 0 to reuse a cell already used by the SAME
+   utility, 1 for a new empty cell; cells used by other utilities blocked.
+   Returns { solvable, par, paths } — used for the daily generator, the
+   Hint button, and headless verification. */
+function solveGrid(grid){
+  const H = grid.H, W = grid.W;
+  const srcs = sourcesOf(grid), blds = buildingsOf(grid);
+  const blocked = new Set();
+  for(let r=0;r<H;r++) for(let c=0;c<W;c++){
+    const k = grid.cells[r][c].kind;
+    if(k==="rock"||k==="source"||k==="building") blocked.add(r+","+c);
+  }
+  const inB = (r,c)=> r>=0 && r<H && c>=0 && c<W;
+  const usedBy = { P:new Set(), W:new Set(), D:new Set() };
+  const paths = {};
+  for(const util of ["P","W","D"]){
+    const needs = blds.filter(b=>b.needs.includes(util)).map(b=>[b.r,b.c]);
+    if(!needs.length) continue;
+    const otherBlocked = new Set();
+    for(const u2 of ["P","W","D"]) if(u2!==util) usedBy[u2].forEach(k=>otherBlocked.add(k));
+    const used = usedBy[util];
+    const orderings = [needs, [...needs].reverse()];
+    if(needs.length>2){ orderings.push([needs[1],needs[0],...needs.slice(2)]); orderings.push([needs[needs.length-1],...needs.slice(0,-1)]); }
+    let best = null;
+    for(const order of orderings){
+      const saved = new Set(used);
+      const trial = [];
+      let good = true;
+      for(const tgt of order){
+        const p = dijkstra(util, tgt);
+        if(!p){ good=false; break; }
+        trial.push(p);
+        p.forEach(cell=>used.add(cell[0]+","+cell[1]));
+      }
+      if(good){
+        if(!best || used.size < best.size) best = { size:used.size, trial, used:new Set(used) };
+      }
+      used.clear(); saved.forEach(k=>used.add(k));
+    }
+    if(!best) return { solvable:false, par:null };
+    usedBy[util] = best.used;
+    paths[util] = best.trial;
+    function dijkstra(util, tgt){
+      const starts = [];
+      for(const s of srcs[util]) for(const [dr,dc] of DIRS){
+        const nr=s[0]+dr, nc=s[1]+dc;
+        if(inB(nr,nc) && !blocked.has(nr+","+nc) && !otherBlocked.has(nr+","+nc)) starts.push([nr,nc]);
+      }
+      const goals = new Set();
+      for(const [dr,dc] of DIRS){
+        const nr=tgt[0]+dr, nc=tgt[1]+dc;
+        if(inB(nr,nc) && !blocked.has(nr+","+nc) && !otherBlocked.has(nr+","+nc)) goals.add(nr+","+nc);
+      }
+      if(!goals.size) return null;
+      const dist = new Map(), prev = new Map();
+      const pq = []; // tiny grid: simple array priority queue is fine
+      const push=(cost,cell)=>{ pq.push([cost,cell]); };
+      for(const st of starts){
+        const k=st[0]+","+st[1], cost = used.has(k)?0:1;
+        if(!dist.has(k)||cost<dist.get(k)){ dist.set(k,cost); prev.set(k,null); push(cost,st); }
+      }
+      let bestCell = null;
+      while(pq.length){
+        let bi=0; for(let i=1;i<pq.length;i++) if(pq[i][0]<pq[bi][0]) bi=i;
+        const [cost,cell]=pq.splice(bi,1)[0];
+        const key=cell[0]+","+cell[1];
+        if(cost!==dist.get(key)) continue;
+        if(goals.has(key)){ bestCell=cell; break; }
+        for(const [dr,dc] of DIRS){
+          const nr=cell[0]+dr, nc=cell[1]+dc, nk=nr+","+nc;
+          if(!inB(nr,nc)||blocked.has(nk)||otherBlocked.has(nk)) continue;
+          const nc2 = cost + (used.has(nk)?0:1);
+          if(!dist.has(nk)||nc2<dist.get(nk)){ dist.set(nk,nc2); prev.set(nk,cell); push(nc2,[nr,nc]); }
+        }
+      }
+      if(!bestCell) return null;
+      const path=[]; let cur=bestCell;
+      while(cur){ path.push(cur); cur=prev.get(cur[0]+","+cur[1]); }
+      return path.reverse();
+    }
+  }
+  const all = new Set();
+  for(const u of ["P","W","D"]) usedBy[u].forEach(k=>all.add(k));
+  return { solvable:true, par:all.size, paths };
+}
+
+/* ---------- daily puzzle generator ----------
+   Seeded by date: random 6x6/7x7 grid, 2 utilities, 2-3 buildings,
+   0-3 rocks. Kept only if the solver says solvable with par 6-16. */
+function generateDaily(dateStr){
+  const rng = mulberry32(hashStr("daily-"+dateStr));
+  const combos = [["P","W"],["P","D"],["W","D"]];
+  for(let attempt=0; attempt<80; attempt++){
+    const size = 6 + Math.floor(rng()*2);
+    const [u1,u2] = combos[Math.floor(rng()*combos.length)];
+    const grid = Array.from({length:size},()=>Array(size).fill("."));
+    const taken = new Set();
+    const put=(ch)=>{ // random free cell, prefer edges for sources
+      for(let t=0;t<40;t++){
+        const r=Math.floor(rng()*size), c=Math.floor(rng()*size);
+        const k=r+","+c;
+        if(!taken.has(k)){ taken.add(k); grid[r][c]=ch; return [r,c]; }
+      }
+      return null;
+    };
+    const edgeCell=()=>{ // a random edge cell
+      const side=Math.floor(rng()*4);
+      let r,c;
+      if(side===0){ r=0; c=Math.floor(rng()*size); }
+      else if(side===1){ r=size-1; c=Math.floor(rng()*size); }
+      else if(side===2){ c=0; r=Math.floor(rng()*size); }
+      else { c=size-1; r=Math.floor(rng()*size); }
+      const k=r+","+c;
+      if(taken.has(k)) return null;
+      taken.add(k); return [r,c];
+    };
+    const s1 = edgeCell(), s2 = edgeCell();
+    if(!s1||!s2) continue;
+    grid[s1[0]][s1[1]] = u1; grid[s2[0]][s2[1]] = u2;
+    const bmap = { P:"p", W:"w", D:"d" };
+    const nB = 2 + Math.floor(rng()*2);
+    const bUtils = [];
+    for(let i=0;i<nB;i++) bUtils.push(i%2===0?u1:u2);
+    let ok = true;
+    for(const u of bUtils){ const cell = put(bmap[u]); if(!cell){ ok=false; break; } }
+    if(!ok) continue;
+    const nR = Math.floor(rng()*4);
+    for(let i=0;i<nR;i++){ const cell = put("#"); if(!cell) break; }
+    const rows = grid.map(r=>r.join(""));
+    const parsed = parseLevel(rows);
+    const sol = solveGrid(parsed);
+    if(sol.solvable && sol.par>=6 && sol.par<=16){
+      return { name:"Daily Puzzle · "+dateStr, par:sol.par, budget:sol.par+4, rows, date:dateStr };
+    }
+  }
+  return { ...DAILY_FALLBACK, date:dateStr };
+}
+
+/* ---------- game state ---------- */
+let G = null;      // current level session
+let timerInt = null;
+let selectedTile = 0;   // index into TILE_DEFS
+let selectedRot = 0;
+let eraserMode = false;
+let hintCell = null;    // [r,c] highlighted by Hint
+let animT = 0;
+
+function newSession(levelDef, mode, levelNum){
+  const grid = parseLevel(levelDef.rows);
+  // attach pipe slots
+  for(let r=0;r<grid.H;r++) for(let c=0;c<grid.W;c++) grid.cells[r][c].pipe = null;
+  return { def:levelDef, mode, levelNum, grid, used:0, removed:0,
+    startAt:Date.now(), elapsed:0, won:false, lit:[] };
+}
+
+/* ---------- connection checker ----------
+   Components: pipes linked by openings facing each other.
+   A component's utilities = sources it touches (pipe opening facing source).
+   Conflicted (>1 utility) components power nothing.
+   A building is lit for util U iff an adjacent pipe has an opening facing
+   it and that pipe's component carries U. */
+function computeConnections(){
+  const grid = G.grid, H = grid.H, W = grid.W;
+  const compId = Array.from({length:H},()=>Array(W).fill(-1));
+  const compUtils = [];
+  let nComp = 0;
+  const openingsAt = (r,c)=>{
+    const cell = grid.cells[r][c];
+    if(!cell.pipe) return [];
+    return OPENINGS[cell.pipe.type][cell.pipe.rot % OPENINGS[cell.pipe.type].length];
+  };
+  for(let r=0;r<H;r++) for(let c=0;c<W;c++){
+    if(!grid.cells[r][c].pipe || compId[r][c]>=0) continue;
+    const id = nComp++;
+    const utils = new Set();
+    const stack = [[r,c]]; compId[r][c] = id;
+    while(stack.length){
+      const [cr,cc] = stack.pop();
+      for(const d of openingsAt(cr,cc)){
+        const nr = cr+DIRS[d][0], nc = cc+DIRS[d][1];
+        if(nr<0||nr>=H||nc<0||nc>=W) continue;
+        const ncell = grid.cells[nr][nc];
+        if(ncell.kind==="source"){
+          utils.add(ncell.util);
+        } else if(ncell.pipe && compId[nr][nc]<0){
+          const nops = openingsAt(nr,nc);
+          if(nops.includes((d+2)%4)){ compId[nr][nc]=id; stack.push([nr,nc]); }
+        }
+      }
+    }
+    compUtils.push(utils);
+  }
+  // per-cell utility (null if unconnected or conflicted)
+  const cellUtil = Array.from({length:H},()=>Array(W).fill(null));
+  for(let r=0;r<H;r++) for(let c=0;c<W;c++){
+    const id = compId[r][c];
+    if(id<0) continue;
+    const u = compUtils[id];
+    cellUtil[r][c] = u.size===1 ? [...u][0] : (u.size>1 ? "X" : null);
+  }
+  // buildings
+  const lit = [];
+  for(const b of buildingsOf(grid)){
+    const per = {};
+    for(const u of b.needs){
+      let ok = false;
+      for(let d=0; d<4; d++){
+        const nr=b.r+DIRS[d][0], nc=b.c+DIRS[d][1];
+        if(nr<0||nr>=H||nc<0||nc>=W) continue;
+        const ncell = grid.cells[nr][nc];
+        if(!ncell.pipe) continue;
+        if(!openingsAt(nr,nc).includes((d+2)%4)) continue;
+        if(cellUtil[nr][nc]===u){ ok=true; break; }
+      }
+      per[u] = ok;
+    }
+    lit.push({ ...b, per, lit: b.needs.every(u=>per[u]) });
+  }
+  return { lit, cellUtil, compId };
+}
+
+/* ---------- canvas rendering ---------- */
+const canvas = $("board");
+const ctx = canvas.getContext("2d");
+let cellPx = 0, ox = 0, oy = 0;
+function layoutBoard(){
+  const size = Math.min(canvas.clientWidth||560, 560);
+  const dpr = window.devicePixelRatio||1;
+  canvas.width = size*dpr; canvas.height = size*dpr;
+  canvas.style.height = size+"px";
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const n = Math.max(G.grid.H, G.grid.W);
+  cellPx = size/n; ox = (size - cellPx*G.grid.W)/2; oy = (size - cellPx*G.grid.H)/2;
+}
+function cellCenter(r,c){ return [ox + c*cellPx + cellPx/2, oy + r*cellPx + cellPx/2]; }
+function drawBoard(){
+  if(!G) return;
+  const grid = G.grid, H = grid.H, W = grid.W;
+  const size = canvas.width/(window.devicePixelRatio||1);
+  ctx.clearRect(0,0,size,size);
+  const conn = computeConnections();
+  G.lit = conn.lit;
+  // cells
+  for(let r=0;r<H;r++) for(let c=0;c<W;c++){
+    const x = ox+c*cellPx, y = oy+r*cellPx, cell = grid.cells[r][c];
+    ctx.fillStyle = (r+c)%2 ? "#141c38" : "#10172e";
+    ctx.fillRect(x+1,y+1,cellPx-2,cellPx-2);
+    if(hintCell && hintCell[0]===r && hintCell[1]===c){
+      ctx.fillStyle = "rgba(0,173,239,.35)";
+      ctx.fillRect(x+1,y+1,cellPx-2,cellPx-2);
+    }
+    if(cell.kind==="rock"){
+      ctx.fillStyle = "#2a3358";
+      roundRect(x+3,y+3,cellPx-6,cellPx-6,8); ctx.fill();
+      ctx.fillStyle = "#3d4a7d";
+      ctx.font = "bold "+Math.round(cellPx*0.4)+"px sans-serif";
+      ctx.textAlign="center"; ctx.textBaseline="middle";
+      ctx.fillText("✕", x+cellPx/2, y+cellPx/2+1);
+    }
+  }
+  // pipes
+  for(let r=0;r<H;r++) for(let c=0;c<W;c++){
+    const cell = grid.cells[r][c];
+    if(!cell.pipe) continue;
+    const u = conn.cellUtil[r][c];
+    const col = u==="X" ? "#ff5c7a" : u ? UTIL[u].color : "#5a6488";
+    const [cx,cy] = cellCenter(r,c);
+    ctx.strokeStyle = col; ctx.lineWidth = Math.max(4, cellPx*0.22);
+    ctx.lineCap = "round";
+    const ops = OPENINGS[cell.pipe.type][cell.pipe.rot % OPENINGS[cell.pipe.type].length];
+    for(const d of ops){
+      ctx.beginPath(); ctx.moveTo(cx,cy);
+      ctx.lineTo(cx+DIRS[d][1]*cellPx*0.42, cy+DIRS[d][0]*cellPx*0.42); ctx.stroke();
+    }
+    // flow dots on powered pipes
+    if(u && u!=="X"){
+      const ph = (animT/600 + (r*7+c*13)%10/10) % 1;
+      for(const d of ops){
+        const fx = cx + DIRS[d][1]*cellPx*0.42*ph;
+        const fy = cy + DIRS[d][0]*cellPx*0.42*ph;
+        ctx.fillStyle = "#fff";
+        ctx.beginPath(); ctx.arc(fx,fy,Math.max(2,cellPx*0.05),0,Math.PI*2); ctx.fill();
+      }
+    }
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.arc(cx,cy,Math.max(3,cellPx*0.11),0,Math.PI*2); ctx.fill();
+  }
+  // sources
+  for(let r=0;r<H;r++) for(let c=0;c<W;c++){
+    const cell = grid.cells[r][c];
+    if(cell.kind!=="source") continue;
+    const [cx,cy] = cellCenter(r,c);
+    const u = UTIL[cell.util];
+    ctx.fillStyle = u.color;
+    ctx.beginPath(); ctx.arc(cx,cy,cellPx*0.36,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = "#0b1020";
+    ctx.font = "bold "+Math.round(cellPx*0.34)+"px sans-serif";
+    ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.fillText(u.icon, cx, cy+1);
+  }
+  // buildings
+  for(const b of conn.lit){
+    const [cx,cy] = cellCenter(b.r,b.c);
+    const allLit = b.lit;
+    ctx.fillStyle = allLit ? "#0e3d24" : "#1a2342";
+    roundRect(cx-cellPx*0.44, cy-cellPx*0.44, cellPx*0.88, cellPx*0.88, 10); ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = allLit ? "#2fd47c" : "#3d4a7d";
+    roundRect(cx-cellPx*0.44, cy-cellPx*0.44, cellPx*0.88, cellPx*0.88, 10); ctx.stroke();
+    const icon = b.needs.length>1 ? "🏟️" : b.needs[0]==="P" ? "🎤" : b.needs[0]==="W" ? "🍔" : "🖥️";
+    ctx.font = Math.round(cellPx*0.36)+"px sans-serif";
+    ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.fillText(icon, cx, cy-cellPx*0.08);
+    // need dots
+    const dw = cellPx*0.16;
+    b.needs.forEach((u,i)=>{
+      const dx = cx + (i-(b.needs.length-1)/2)*dw*1.5;
+      ctx.fillStyle = b.per[u] ? UTIL[u].color : "#4a5578";
+      ctx.beginPath(); ctx.arc(dx, cy+cellPx*0.3, dw*0.45, 0, Math.PI*2); ctx.fill();
+      if(b.per[u]){ ctx.fillStyle="#0b1020"; ctx.font="bold "+Math.round(dw*0.9)+"px sans-serif"; ctx.fillText("✓", dx, cy+cellPx*0.3+0.5); }
+    });
+    if(allLit){
+      ctx.fillStyle = "#2fd47c";
+      ctx.beginPath(); ctx.arc(cx+cellPx*0.34, cy-cellPx*0.34, cellPx*0.14, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = "#04220f";
+      ctx.font = "bold "+Math.round(cellPx*0.18)+"px sans-serif";
+      ctx.fillText("✓", cx+cellPx*0.34, cy-cellPx*0.34+0.5);
+    }
+  }
+  // HUD
+  const litCount = conn.lit.filter(b=>b.lit).length;
+  $("hudTiles").textContent = G.used+" / "+G.def.budget;
+  $("hudTiles").parentElement.classList.toggle("warn", G.used>=G.def.budget);
+  $("hudPar").textContent = G.def.par;
+  $("hudLit").textContent = litCount+" / "+conn.lit.length;
+  $("hudTime").textContent = fmtTime(G.elapsed);
+}
+function roundRect(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+function animLoop(t){
+  animT = t||0;
+  if(G && $("screen-game").classList.contains("active")) drawBoard();
+  requestAnimationFrame(animLoop);
+}
+
+/* ---------- palette ---------- */
+function renderPalette(){
+  const box = $("palette"); box.innerHTML = "";
+  TILE_DEFS.forEach((t,i)=>{
+    const b = document.createElement("button");
+    b.className = "pal"+(selectedTile===i && !eraserMode ? " sel":"");
+    b.type = "button";
+    b.innerHTML = '<span class="pic">'+rotGlyph(t.type, selectedTile===i?selectedRot:0)+'</span>'
+      + esc(t.name) + '<small>'+esc(t.desc)+'</small><span class="pcost">1 tile</span>';
+    b.onclick = ()=>{ selectedTile=i; eraserMode=false; renderPalette(); };
+    box.appendChild(b);
+  });
+  const e = document.createElement("button");
+  e.className = "pal"+(eraserMode?" sel":"");
+  e.type = "button";
+  e.innerHTML = '<span class="pic">🧽</span>Eraser<small>Remove a pipe</small><span class="pcost">refund 1</span>';
+  e.onclick = ()=>{ eraserMode=!eraserMode; renderPalette(); };
+  box.appendChild(e);
+}
+function rotGlyph(type, rot){
+  // unicode pipe glyph for (type, rot)
+  const S = ["━","┃"];
+  const C = ["┏","┓","┛","┗"];
+  const T = ["┳","┫","┻","┣"];
+  if(type==="S") return S[rot%2];
+  if(type==="C") return C[rot%4];
+  return T[rot%4];
+}
+
+/* ---------- level flow ---------- */
+function startLevel(levelNum, mode){
+  const def = mode==="daily" ? generateDaily(todayStr()) : LEVELS[levelNum-1];
+  G = newSession(def, mode, levelNum);
+  selectedTile = 0; selectedRot = 0; eraserMode = false; hintCell = null;
+  $("levelResult").classList.add("hidden");
+  $("levelTitle").textContent = (mode==="daily" ? "Daily · " : "Level "+levelNum+" · ") + def.name;
+  show("screen-game");
+  layoutBoard(); renderPalette(); drawBoard();
+  clearInterval(timerInt);
+  timerInt = setInterval(()=>{ if(G && !G.won){ G.elapsed = Math.floor((Date.now()-G.startAt)/1000); } }, 500);
+}
+function cellFromEvent(ev){
+  const rect = canvas.getBoundingClientRect();
+  const x = (ev.clientX-rect.left), y = (ev.clientY-rect.top);
+  const c = Math.floor((x-ox)/cellPx), r = Math.floor((y-oy)/cellPx);
+  if(r<0||r>=G.grid.H||c<0||c>=G.grid.W) return null;
+  return [r,c];
+}
+function onBoardClick(ev){
+  if(!G || G.won) return;
+  const cell = cellFromEvent(ev);
+  if(!cell) return;
+  const [r,c] = cell;
+  const cur = G.grid.cells[r][c];
+  hintCell = null;
+  if(cur.kind!=="empty"){ toast("Can't build there.", true); return; }
+  if(cur.pipe){
+    if(eraserMode){ removePipe(r,c); }
+    else { cur.pipe.rot = (cur.pipe.rot+1) % OPENINGS[cur.pipe.type].length; drawBoard(); }
+    return;
+  }
+  if(eraserMode) return;
+  if(G.used >= G.def.budget){ toast("Out of tiles — remove a pipe to free budget.", true); return; }
+  const t = TILE_DEFS[selectedTile];
+  cur.pipe = { type:t.type, rot:selectedRot };
+  G.used++;
+  afterChange();
+}
+function removePipe(r,c){
+  const cell = G.grid.cells[r][c];
+  if(!cell.pipe) return;
+  cell.pipe = null; G.used--; G.removed++;
+  afterChange();
+}
+function afterChange(){
+  drawBoard();
+  const litCount = G.lit.filter(b=>b.lit).length;
+  if(litCount===G.lit.length && G.lit.length>0) finishLevel();
+}
+function finishLevel(){
+  G.won = true;
+  clearInterval(timerInt);
+  const secs = G.elapsed;
+  const stars = G.used<=G.def.par ? 3 : G.used<=G.def.par+2 ? 2 : 1;
+  const pts = 500 + (G.def.budget-G.used)*50 + Math.max(0, 300-secs);
+  S.score += pts;
+  if(G.mode==="campaign"){
+    if(stars > (S.stars[G.levelNum]||0)) S.stars[G.levelNum] = stars;
+    if(G.levelNum>=S.unlocked && G.levelNum<LEVELS.length) S.unlocked = G.levelNum+1;
+    if(!S.levelBest[G.levelNum] || pts > S.levelBest[G.levelNum].score)
+      S.levelBest[G.levelNum] = { score:pts, stars, when:Date.now() };
+    const done = new Set(Object.keys(S.stars).map(Number));
+    S.levelsDone = Math.max(S.levelsDone, done.size);
+  } else {
+    S.dailyDone += 1;
+    const today = todayStr();
+    const y = new Date(); y.setDate(y.getDate()-1);
+    const yest = todayStr(y);
+    S.dailyStreak = (S.lastDaily===yest) ? S.dailyStreak+1 : 1;
+    S.lastDaily = today;
+    if(!S.dailyBest[today] || pts > S.dailyBest[today].score)
+      S.dailyBest[today] = { score:pts, stars, when:Date.now() };
+  }
+  if(G.removed===0) S.noWaste += 1;
+  if(secs<60) S.fastSolve += 1;
+  checkAchievements(); save(); refreshHeader(); drawBoard();
+  const res = $("levelResult");
+  res.classList.remove("hidden");
+  res.innerHTML =
+    '<div class="big">'+("★".repeat(stars)+"☆".repeat(3-stars))+'</div>'
+    +'<div>All buildings lit — the arena is ready! 🎉</div>'
+    +'<div class="pts">+'+pts.toLocaleString()+' points</div>'
+    +'<div class="sub" style="margin-top:8px">'+G.used+' tiles used (par '+G.def.par+') · '+fmtTime(secs)+'</div>'
+    +'<div class="btnrow center">'
+    +(G.mode==="campaign" && G.levelNum<LEVELS.length
+      ? '<button class="btn-big" id="btnNextLevel" type="button">Next level →</button>' : "")
+    +(G.mode==="campaign" && G.levelNum>=LEVELS.length
+      ? '<button class="btn-big" id="btnNextLevel" type="button">🏆 See leaderboard</button>' : "")
+    +'<button class="btn-purple" id="btnReplay" type="button">↻ Play again</button>'
+    +'<button class="btn-ghost" id="btnToMenu" type="button">Menu</button></div>';
+  const nl = $("btnNextLevel");
+  if(nl) nl.onclick = ()=>{
+    if(G.mode==="campaign" && G.levelNum<LEVELS.length) startLevel(G.levelNum+1, "campaign");
+    else { renderLeaderboard(); show("screen-leaderboard"); }
+  };
+  $("btnReplay").onclick = ()=>startLevel(G.levelNum, G.mode);
+  $("btnToMenu").onclick = ()=>{ show("screen-menu"); renderMiniBoard(); };
+  toast(stars===3 ? "★★★ Perfect — par or better!" : stars===2 ? "★★ Nice work!" : "★ Level complete!");
+}
+
+/* ---------- hint ----------
+   Runs the solver for the current grid, then highlights the first
+   solution cell the player hasn't built correctly yet. */
+function giveHint(){
+  if(!G || G.won) return;
+  const sol = solveGrid(G.grid);
+  if(!sol.solvable){ toast("No solution found for this layout.", true); return; }
+  const want = {}; // "r,c" -> openings set needed
+  for(const util of ["P","W","D"]){
+    const paths = sol.paths[util]||[];
+    for(const p of paths){
+      for(let i=0;i<p.length;i++){
+        const [r,c] = p[i];
+        const key = r+","+c;
+        want[key] = want[key] || new Set();
+        if(i>0) want[key].add(dirTo(p[i-1],[r,c]));
+        if(i<p.length-1) want[key].add(dirTo(p[i+1],[r,c]));
+        if(i===0){
+          // opening toward the source
+          for(const s of sourcesOf(G.grid)[util])
+            if(Math.abs(s[0]-r)+Math.abs(s[1]-c)===1) want[key].add(dirTo(s,[r,c]));
+        }
+        if(i===p.length-1){
+          // opening toward the building
+          for(const b of buildingsOf(G.grid))
+            if(b.needs.includes(util) && Math.abs(b.r-r)+Math.abs(b.c-c)===1) want[key].add(dirTo([b.r,b.c],[r,c]));
+        }
+      }
+    }
+  }
+  function dirTo(from, to){ // direction from `to` toward `from`
+    if(from[0]<to[0]) return 0; if(from[0]>to[0]) return 2;
+    if(from[1]>to[1]) return 1; return 3;
+  }
+  for(const key of Object.keys(want)){
+    const [r,c] = key.split(",").map(Number);
+    const cell = G.grid.cells[r][c];
+    const need = want[key];
+    let ok = false;
+    if(cell.pipe){
+      const ops = OPENINGS[cell.pipe.type][cell.pipe.rot % OPENINGS[cell.pipe.type].length];
+      ok = need.size===ops.length && [...need].every(d=>ops.includes(d));
+    }
+    if(!ok){ hintCell = [r,c]; drawBoard(); toast("💡 Hint: build here."); return; }
+  }
+  toast("You're on track — every solution tile is placed!");
+}
+
+/* ---------- achievements ---------- */
+function checkAchievements(){
+  ACHIEVEMENTS.forEach(a=>{
+    if(!S.ach[a.id] && a.cond(S)){
+      S.ach[a.id] = Date.now();
+      toast("🎖 Achievement unlocked: "+a.name+"!");
+    }
+  });
+}
+function renderAchievements(){
+  const box = $("achList"); box.innerHTML = "";
+  ACHIEVEMENTS.forEach(a=>{
+    const un = !!S.ach[a.id];
+    const row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML = '<div><div class="rname">'+(un?"🎖 ":"🔒 ")+esc(a.name)+'</div>'
+      +'<div class="rsub">'+esc(a.desc)+'</div></div>'
+      +'<span class="badge '+(un?"gold":"dim")+'">'+(un?"Unlocked":"Locked")+'</span>';
+    box.appendChild(row);
+  });
+}
+
+/* ---------- leaderboard ---------- */
+function renderMiniBoard(){
+  const box = $("boardMini");
+  const rows = Object.keys(S.levelBest).map(Number).sort((a,b)=>a-b).map(n=>{
+    const b = S.levelBest[n];
+    return '<div class="row"><div><div class="rname">Level '+n+' · '+esc(LEVELS[n-1].name)+'</div>'
+      +'<div class="rsub">'+("★".repeat(b.stars)+"☆".repeat(3-b.stars))+'</div></div>'
+      +'<b>'+b.score.toLocaleString()+' pts</b></div>';
+  });
+  box.innerHTML = rows.length ? rows.join("")
+    : '<div class="row"><div class="rsub">No scores yet — play a level and set the booth record!</div></div>';
+}
+function renderLeaderboard(){
+  const all = $("boardAll");
+  const rows = Object.keys(S.levelBest).map(Number).sort((a,b)=>a-b).map(n=>{
+    const b = S.levelBest[n];
+    return '<div class="row"><div><div class="rname">Level '+n+' · '+esc(LEVELS[n-1].name)+'</div>'
+      +'<div class="rsub">'+("★".repeat(b.stars)+"☆".repeat(3-b.stars))+' · '+new Date(b.when).toLocaleDateString()+'</div></div>'
+      +'<b>'+b.score.toLocaleString()+' pts</b></div>';
+  });
+  all.innerHTML = rows.length ? rows.join("")
+    : '<div class="row"><div class="rsub">No level scores yet — play a level!</div></div>';
+  const dl = $("boardDaily");
+  const keys = Object.keys(S.dailyBest).sort().reverse().slice(0,7);
+  dl.innerHTML = keys.length ? keys.map(k=>{
+    const b = S.dailyBest[k];
+    return '<div class="row"><div><div class="rname">'+esc(k)+'</div>'
+      +'<div class="rsub">'+("★".repeat(b.stars)+"☆".repeat(3-b.stars))+'</div></div>'
+      +'<b>'+b.score.toLocaleString()+' pts</b></div>';
+  }).join("") : '<div class="row"><div class="rsub">No daily scores yet — take the Daily Puzzle!</div></div>';
+}
+
+/* ---------- levels screen ---------- */
+function renderLevels(){
+  const g = $("lvlGrid"); g.innerHTML = "";
+  LEVELS.forEach((L,n)=>{
+    const num = n+1;
+    const locked = num > S.unlocked;
+    const stars = S.stars[num]||0;
+    const b = document.createElement("button");
+    b.className = "lvl"+(locked?" locked":"");
+    b.type = "button";
+    b.innerHTML = "L"+num + "<small>" + ("★".repeat(stars) + "☆".repeat(3-stars)) + "</small>"
+      + '<span class="lvltag">'+esc(L.name)+(locked?" · Locked":" · par "+L.par)+"</span>";
+    if(!locked) b.onclick = ()=>startLevel(num, "campaign");
+    g.appendChild(b);
+  });
+}
+
+/* ---------- header / toast ---------- */
+function refreshHeader(){
+  $("hScore").textContent = S.score.toLocaleString();
+  $("hStreak").textContent = S.dailyStreak;
+  const n = ACHIEVEMENTS.filter(a=>S.ach[a.id]).length;
+  $("achCount").textContent = "("+n+"/"+ACHIEVEMENTS.length+")";
+}
+let toastTimer = null;
+function toast(msg, isErr){
+  const t = $("toast"); t.textContent = msg;
+  t.classList.toggle("err", !!isErr);
+  t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove("show"), 2600);
+}
+
+/* ---------- screens ---------- */
+function show(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  $(id).classList.add("active");
+  window.scrollTo(0,0);
+}
+
+/* ---------- navigation ---------- */
+$("btnPlay").onclick = ()=>{ renderLevels(); show("screen-levels"); };
+$("btnLevels").onclick = ()=>{ renderLevels(); show("screen-levels"); };
+$("btnDaily").onclick = ()=>startLevel(1, "daily");
+$("btnBoard").onclick = ()=>{ renderLeaderboard(); show("screen-leaderboard"); };
+$("btnAch").onclick = ()=>{ renderAchievements(); show("screen-achievements"); };
+$("btnHow").onclick = ()=>show("screen-how");
+$("btnLevelsBack").onclick = ()=>show("screen-menu");
+$("btnBoardBack").onclick = ()=>show("screen-menu");
+$("btnAchBack").onclick = ()=>show("screen-menu");
+$("btnHowBack").onclick = ()=>show("screen-menu");
+$("btnQuit").onclick = ()=>{
+  clearInterval(timerInt); timerInt = null; G = null;
+  show("screen-menu"); renderMiniBoard();
+};
+$("btnRotate").onclick = ()=>{ selectedRot = (selectedRot+1)%4; eraserMode=false; renderPalette(); };
+$("btnHint").onclick = giveHint;
+$("btnClear").onclick = ()=>{
+  if(!G || G.won) return;
+  for(let r=0;r<G.grid.H;r++) for(let c=0;c<G.grid.W;c++){
+    const cell = G.grid.cells[r][c];
+    if(cell.pipe){ cell.pipe=null; G.used--; G.removed++; }
+  }
+  hintCell = null; drawBoard();
+};
+canvas.addEventListener("click", onBoardClick);
+canvas.addEventListener("contextmenu", (ev)=>{
+  ev.preventDefault();
+  if(!G || G.won) return;
+  const cell = cellFromEvent(ev);
+  if(!cell) return;
+  removePipe(cell[0], cell[1]);
+});
+document.addEventListener("keydown", (ev)=>{
+  if(!$("screen-game").classList.contains("active") || !G) return;
+  if(ev.key==="r" || ev.key==="R"){ selectedRot = (selectedRot+1)%4; eraserMode=false; renderPalette(); }
+  if(ev.key==="Escape"){ $("btnQuit").click(); }
+});
+window.addEventListener("resize", ()=>{ if(G) { layoutBoard(); drawBoard(); } });
+
+/* ---------- test hooks (for headless verification) ---------- */
+window.UM = {
+  state: ()=>({ save: JSON.parse(JSON.stringify(S)),
+    game: G ? { mode:G.mode, level:G.levelNum, name:G.def.name, par:G.def.par,
+      budget:G.def.budget, used:G.used, won:G.won,
+      lit: G.lit ? G.lit.map(b=>({ needs:b.needs, lit:b.lit })) : [] } : null }),
+  levels: ()=>LEVELS.map((L,i)=>({ n:i+1, name:L.name, par:L.par, budget:L.budget, rows:L.rows })),
+  solve: (rows)=>solveGrid(parseLevel(rows)),
+  daily: (date)=>generateDaily(date),
+  startLevel: (n, mode)=>startLevel(n, mode||"campaign"),
+  place: (r,c,type,rot)=>{ // headless placement helper
+    if(!G) return false;
+    const cell = G.grid.cells[r][c];
+    if(!cell || cell.kind!=="empty" || cell.pipe) return false;
+    if(G.used>=G.def.budget) return false;
+    cell.pipe = { type, rot };
+    G.used++;
+    afterChange();
+    return true;
+  },
+  rotate: (r,c)=>{ const cell=G.grid.cells[r][c]; if(cell&&cell.pipe){ cell.pipe.rot=(cell.pipe.rot+1)%OPENINGS[cell.pipe.type].length; drawBoard(); return true; } return false; },
+  remove: (r,c)=>{ removePipe(r,c); return true; },
+  clear: ()=>{ $("btnClear").click(); },
+  hint: ()=>{ giveHint(); return hintCell; },
+};
+
+/* ---------- init ---------- */
+refreshHeader();
+renderMiniBoard();
+requestAnimationFrame(animLoop);
+</script>
+</body>
+</html>

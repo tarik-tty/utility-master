@@ -1,0 +1,8 @@
+# JetBrains IDE downloads (large, not part of the submission)
+tools/
+# Playwright verification artefacts
+playtest-*.png
+playtest-results.json
+# OS / editor noise
+.DS_Store
+Thumbs.db
